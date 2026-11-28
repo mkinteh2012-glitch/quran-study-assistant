@@ -5,6 +5,7 @@ import html
 
 import streamlit as st
 
+from app import recitation
 from app.quran_data import Ayah, Quran, get_quran
 from app.storage import Storage, make_storage
 
@@ -24,7 +25,46 @@ CSS = """
 def setup(title: str, icon: str = "📖") -> tuple[Quran, Storage]:
     st.set_page_config(page_title=f"{title} · Quran Study Assistant", page_icon=icon, layout="wide")
     st.markdown(CSS, unsafe_allow_html=True)
+    reciter_picker()
     return quran(), storage()
+
+
+# ---- reciters -------------------------------------------------------------
+@st.cache_data(ttl=24 * 3600, show_spinner=False)
+def reciters() -> list[dict]:
+    return recitation.fetch_reciters()
+
+
+@st.cache_data(ttl=24 * 3600, show_spinner="Loading recitation…")
+def audio_urls(kind: str, number: int, reciter: str) -> dict[int, str]:
+    return recitation.fetch_audio(kind, number, reciter)
+
+
+@st.cache_data(ttl=24 * 3600, show_spinner=False)
+def ayah_audio(number: int, reciter: str) -> str:
+    return recitation.fetch_ayah_audio(number, reciter)
+
+
+def current_reciter() -> str:
+    return st.session_state.get("reciter_choice", recitation.DEFAULT_RECITER)
+
+
+def reciter_picker() -> str:
+    """Sidebar reciter selector shared by every page (kept across page switches)."""
+    options = reciters()
+    ids = [r["identifier"] for r in options]
+    labels = {r["identifier"]: recitation.reciter_label(r) for r in options}
+    chosen = current_reciter()
+    if chosen not in ids:
+        chosen = recitation.DEFAULT_RECITER if recitation.DEFAULT_RECITER in ids else ids[0]
+
+    def _save():
+        st.session_state.reciter_choice = st.session_state._reciter_widget
+
+    st.sidebar.selectbox("🎙️ Reciter", ids, index=ids.index(chosen), format_func=labels.get,
+                         key="_reciter_widget", on_change=_save)
+    st.session_state.reciter_choice = chosen if "_reciter_widget" not in st.session_state         else st.session_state._reciter_widget
+    return st.session_state.reciter_choice
 
 
 @st.cache_resource(show_spinner="Loading the Quran…")
@@ -67,4 +107,4 @@ def ayah_card(q: Quran, db: Storage, ayah: Ayah, key: str, audio: bool = False,
                 db.log_activity("bookmark", ayah.ref)
             st.rerun()
         if audio:
-            st.audio(ayah.audio_url)
+            st.audio(ayah_audio(ayah.number, current_reciter()))

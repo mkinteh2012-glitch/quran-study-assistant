@@ -95,3 +95,38 @@ def test_schedule_and_streak():
     assert streak(days, today) == 3
     assert streak({"2026-05-09"}, today) == 1
     assert streak(set(), today) == 0
+
+
+# ---- recitation & reader -----------------------------------------------------
+from app import reader, recitation  # noqa: E402
+
+
+def test_arabic_digits_and_fallback_url():
+    assert recitation.arabic_digits(255) == "٢٥٥"
+    assert recitation.fallback_url(1, "ar.husary").endswith("/ar.husary/1.mp3")
+
+
+def test_reciters_fallback_when_offline(monkeypatch):
+    def boom(*a, **k):
+        raise recitation.requests.ConnectionError("offline")
+    monkeypatch.setattr(recitation.requests, "get", boom)
+    assert recitation.fetch_reciters() == recitation.FALLBACK_RECITERS
+    assert recitation.fetch_audio("surah", 1, "ar.alafasy") == {}
+    assert recitation.fetch_ayah_audio(5, "ar.husary") == recitation.fallback_url(5, "ar.husary")
+
+
+def test_fetch_audio_parses_api(monkeypatch):
+    class Resp:
+        def raise_for_status(self): pass
+        def json(self): return {"data": {"ayahs": [{"number": 8, "audio": "u8"}, {"number": 9, "audio": "u9"}]}}
+    monkeypatch.setattr(recitation.requests, "get", lambda *a, **k: Resp())
+    assert recitation.fetch_audio("surah", 2, "ar.husary") == {8: "u8", 9: "u9"}
+
+
+def test_reader_html_contains_all_ayahs(q):
+    ayahs = q.surah_ayahs(1)
+    data = reader.build_data(q, ayahs, {1: "custom.mp3"}, lambda n: f"fb{n}.mp3", "bism.mp3")
+    assert [i["au"] for i in data["items"][:2]] == ["custom.mp3", "fb2.mp3"]
+    assert data["items"][6]["num"] == "٧"
+    html = reader.render_html(data)
+    assert "__DATA__" not in html and "fb7.mp3" in html

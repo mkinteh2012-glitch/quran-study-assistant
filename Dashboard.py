@@ -47,12 +47,12 @@ with left:
         arabic(ayah.arabic, small=True)
         st.write(ayah.english)
         st.caption(f"{q.surah(ayah.surah).english_name} {ayah.ref}")
-        st.page_link("pages/1_Daily_Ayah.py", label="Open daily ayah →")
+        st.page_link("pages/2_Daily_Ayah.py", label="Open daily ayah →")
 with right:
     with st.container(border=True):
         st.subheader("🔁 Reviews due")
         st.write(f"**{len(due)}** ayah(s) due for review today · **{len(bookmarks)}** bookmarks")
-        st.page_link("pages/2_Memorization.py", label="Go to memorization →")
+        st.page_link("pages/3_Memorization.py", label="Go to memorization →")
 
 left, right = st.columns(2)
 with left:
@@ -64,7 +64,7 @@ with right:
         with st.container(border=True):
             st.subheader("Quiz scores")
             st.info("No quizzes taken yet.")
-            st.page_link("pages/3_Quiz.py", label="Take your first quiz →")
+            st.page_link("pages/4_Quiz.py", label="Take your first quiz →")
 
 if memo:
     with st.expander("Progress by surah (table)"):

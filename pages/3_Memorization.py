@@ -2,7 +2,7 @@ import pandas as pd
 import streamlit as st
 
 from app.storage import QUALITY, STATUSES
-from app.ui import arabic, setup
+from app.ui import arabic, ayah_audio, current_reciter, setup
 
 q, db = setup("Memorization", "🧠")
 st.title("🧠 Memorization Tracker")
@@ -75,7 +75,7 @@ with review:
         else:
             with st.container(border=True):
                 arabic(ayah.arabic)
-            st.audio(ayah.audio_url)
+            st.audio(ayah_audio(ayah.number, current_reciter()))
             cols = st.columns(4)
             for col, (label, quality) in zip(cols, QUALITY.items()):
                 if col.button(label, use_container_width=True, key=f"rate-{label}"):
