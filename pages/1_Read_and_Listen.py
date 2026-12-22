@@ -2,9 +2,9 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from app import reader, recitation
-from app.ui import audio_urls, ayah_audio, current_reciter, setup
+from app.ui import audio_urls, ayah_audio, reciter_picker, setup
 
-q, db = setup("Read & Listen", "🎧")
+q, db = setup("Read & Listen", "🎧", sidebar_reciter=False)
 st.title("🎧 Read & Listen")
 st.caption("Read a whole surah, Mushaf page or juz as continuous text, listen with your chosen reciter, "
            "and memorize with ayah/range repetition, recite-back pauses and word hiding.")
@@ -25,7 +25,8 @@ kind = st.radio("Read by", list(LIMITS), key="read_kind", horizontal=True)
 fmt = {"Surah": lambda n: q.surah(n).label,
        "Mushaf page": lambda n: f"Page {n}",
        "Juz": lambda n: f"Juz {n}"}[kind]
-c2, c3, c4 = st.columns([6, 1, 1], vertical_alignment="bottom")
+with st.container(key="row-passage"):
+    c2, c3, c4 = st.columns([6, 1, 1], vertical_alignment="bottom")
 num = c2.selectbox(kind, range(1, LIMITS[kind] + 1), key=f"read_num_{kind}", format_func=fmt)
 c3.button("◀", help=f"Previous {kind.lower()}", on_click=step, args=(kind, -1),
           use_container_width=True, disabled=num <= 1)
@@ -39,7 +40,7 @@ elif kind == "Mushaf page":
 else:
     ayahs, api_kind = q.juz_ayahs(num), "juz"
 
-reciter = current_reciter()
+reciter = reciter_picker(st)
 urls = audio_urls(api_kind, num, reciter)
 if not urls:
     st.warning("Couldn't reach the recitation API — using direct audio links instead. "
@@ -61,4 +62,4 @@ if b2.button("🧠 Add these ayahs to memorization (learning)", use_container_wi
         db.set_status(new, "learning")
     st.toast(f"{len(new)} ayah(s) added to your review queue" if new else "All of these are already tracked")
 st.caption(f"Showing {len(ayahs)} ayahs ({span}). Audio: AlQuran.cloud / Islamic Network CDN · "
-           f"reciter `{reciter}`. Change the reciter in the sidebar.")
+           f"reciter `{reciter}`. Your reciter choice applies on every page.")

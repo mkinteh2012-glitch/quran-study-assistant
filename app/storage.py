@@ -10,10 +10,15 @@ from __future__ import annotations
 import datetime as dt
 import os
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Protocol
 
-DB_FILE = Path(__file__).resolve().parent.parent / "data" / "user_data.db"
+# In the GitHub Pages build the app runs in the browser (WebAssembly) and /progress is
+# persistent browser storage; see scripts/build_pages.py.
+IN_BROWSER = sys.platform == "emscripten"
+DB_FILE = (Path("/progress") if IN_BROWSER else
+           Path(__file__).resolve().parent.parent / "data") / "user_data.db"
 
 STATUSES = ["not started", "learning", "memorized"]
 # Review ratings for spaced repetition.

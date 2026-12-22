@@ -7,7 +7,7 @@ import streamlit as st
 from app import charts
 from app.quran_data import TOTAL_AYAHS
 from app.storage import streak
-from app.ui import arabic, setup
+from app.ui import arabic, setup, stats
 
 q, db = setup("Dashboard", "📊")
 
@@ -28,16 +28,18 @@ surahs_done = sum(1 for s in q.surahs
 answered = sum(r["total"] for r in results)
 accuracy = f"{100 * sum(r['correct'] for r in results) / answered:.0f}%" if answered else "—"
 
-c = st.columns(3) + st.columns(3)
-c[0].metric("Ayahs memorized", f"{len(memorized):,}", help=f"out of {TOTAL_AYAHS:,}")
-c[1].metric("Quran memorized", f"{100 * len(memorized) / TOTAL_AYAHS:.2f}%")
-c[2].metric("Surahs completed", surahs_done)
-c[3].metric("Currently learning", len(learning))
-c[4].metric("Study streak", f"{streak({r['day'] for r in activity})} days")
-c[5].metric("Quiz accuracy", accuracy, help=f"{answered} questions answered")
+days = streak({r["day"] for r in activity})
+stats([
+    ("Ayahs memorized", f"{len(memorized):,}"),
+    ("Quran memorized", f"{100 * len(memorized) / TOTAL_AYAHS:.2f}%"),
+    ("Surahs completed", str(surahs_done)),
+    ("Currently learning", str(len(learning))),
+    ("Study streak", f"{days} day" + ("" if days == 1 else "s")),
+    ("Quiz accuracy", accuracy),
+])
 
 st.plotly_chart(charts.juz_progress(memo, {a.number: a.juz for a in q.ayahs}),
-                use_container_width=True)
+                use_container_width=True, config=charts.CONFIG)
 
 left, right = st.columns([3, 2])
 with left:
@@ -56,10 +58,10 @@ with right:
 
 left, right = st.columns(2)
 with left:
-    st.plotly_chart(charts.activity_chart(activity), use_container_width=True)
+    st.plotly_chart(charts.activity_chart(activity), use_container_width=True, config=charts.CONFIG)
 with right:
     if results:
-        st.plotly_chart(charts.quiz_chart(results), use_container_width=True)
+        st.plotly_chart(charts.quiz_chart(results), use_container_width=True, config=charts.CONFIG)
     else:
         with st.container(border=True):
             st.subheader("Quiz scores")

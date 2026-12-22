@@ -9,6 +9,7 @@ import plotly.graph_objects as go
 
 MEMORIZED = "#2a78d6"  # categorical slot 1
 LEARNING = "#eb6834"   # categorical slot 2
+CONFIG = {"displayModeBar": False}
 FONT = dict(family="Inter, system-ui, sans-serif", size=13)
 
 
@@ -40,7 +41,7 @@ def juz_progress(memo: dict[int, dict], ayah_juz: dict[int, int]) -> go.Figure:
                 hovertemplate="%{y}%% (%{customdata} ayahs)<extra>Learning</extra>")
     fig.update_layout(barmode="stack")
     fig.update_traces(marker_line_width=0)
-    fig.update_xaxes(title="Juz", dtick=1)
+    fig.update_xaxes(title="Juz", tickangle=0, nticks=16)
     fig.update_yaxes(title="% of juz", range=[0, 100], ticksuffix="%")
     return _layout(fig, "Progress by juz")
 
@@ -66,6 +67,6 @@ def quiz_chart(results: list[dict]) -> go.Figure:
         customdata=df[["quiz_type", "correct", "total", "taken"]],
         hovertemplate="Quiz %{x}: %{y}%% (%{customdata[1]}/%{customdata[2]})<br>%{customdata[3]}<extra></extra>",
     ))
-    fig.update_xaxes(title="Quiz #", dtick=1)
+    fig.update_xaxes(title="Quiz #", tickformat="d", nticks=10)
     fig.update_yaxes(title="Score", range=[0, 105], ticksuffix="%")
     return _layout(fig, "Quiz scores")

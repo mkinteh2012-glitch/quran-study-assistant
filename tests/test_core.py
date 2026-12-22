@@ -130,3 +130,14 @@ def test_reader_html_contains_all_ayahs(q):
     assert data["items"][6]["num"] == "٧"
     html = reader.render_html(data)
     assert "__DATA__" not in html and "fb7.mp3" in html
+
+
+def test_pages_build_ships_every_module(tmp_path, monkeypatch):
+    from scripts import build_pages
+    monkeypatch.setattr(build_pages, "SITE", tmp_path / "site")
+    build_pages.main()
+    page = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    for f in ["Dashboard.py", "data/quran.json", "app/reader.py", "pages/1_Read_and_Listen.py"]:
+        assert f'"{f}"' in page and (tmp_path / "site" / "src" / f).exists()
+    assert "__" not in page.replace("app/__init__.py", ""), "unfilled placeholder"
+    assert "user_data.db" not in page and "secrets" not in page

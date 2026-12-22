@@ -76,7 +76,8 @@ with review:
             with st.container(border=True):
                 arabic(ayah.arabic)
             st.audio(ayah_audio(ayah.number, current_reciter()))
-            cols = st.columns(4)
+            with st.container(key="row-rating"):
+                cols = st.columns(4)
             for col, (label, quality) in zip(cols, QUALITY.items()):
                 if col.button(label, use_container_width=True, key=f"rate-{label}"):
                     db.review(ayah.number, quality)
@@ -90,8 +91,8 @@ with practice:
                            index=113, key="practice_surah")
     mode = st.radio("Show as a hint", ["Nothing", "First word", "Translation"], horizontal=True)
     for a in q.surah_ayahs(p_surah):
-        with st.container(border=True):
-            c1, c2 = st.columns([5, 1])
+        with st.container(border=True, key=f"row-practice-{a.number}"):
+            c1, c2 = st.columns([4, 1])
             shown = st.session_state.get(f"show-{a.number}", False)
             if shown:
                 with c1:

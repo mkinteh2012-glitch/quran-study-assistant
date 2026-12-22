@@ -84,21 +84,44 @@ TEMPLATE = r"""<!DOCTYPE html>
   .w.rv { color:#b0451f; }
   .tr { cursor:pointer; border-radius:6px; }
   .tr .n { color:var(--green); font-weight:600; font-size:.85em; }
-  @media (max-width: 720px) {
-    #main { grid-template-columns:1fr; grid-template-rows:auto auto; overflow-y:auto; }
-    #trcol, #arcol { overflow:visible; }
-    #trcol { order:2; border-right:none; border-top:1px solid var(--line); }
+  #gear { display:none; }
+  #opts { display:contents; }
+  @media (max-width: 640px) {
+    :root { --fs:27px; }
+    #bar { gap:6px; padding:8px; }
+    #bar button { min-height:42px; min-width:42px; font-size:15px; }
+    #bar select { min-height:40px; font-size:16px; min-width:0; }
+    #bar .transport { width:100%; }
+    #bar .transport .primary { flex:1; }
+    #gear { display:inline-block; }
+    #opts { display:none; width:100%; max-height:46vh; overflow-y:auto; gap:8px; }
+    #opts.open { display:grid; grid-template-columns:1fr 1fr; }
+    #opts .grp { flex-wrap:wrap; }
+    #opts .grp > label { width:100%; }
+    #opts .grp > select { flex:1; }
+    #opts .wide { grid-column:1 / -1; }
+    #opts .wide > label { width:auto; }
+    #opts input[type=checkbox] { width:20px; height:20px; vertical-align:middle; }
+    /* Arabic on top, translation in its own scrolling pane underneath */
+    #main { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,3fr) minmax(0,2fr); }
+    #main.notr { grid-template-rows:minmax(0,1fr); }
+    #trcol { order:2; border-right:none; border-top:2px solid var(--line); padding:8px 12px 24px; }
+    #arcol { padding:8px 10px 32px; }
+    .banner { font-size:19px; }
+    .mk { min-width:1.7em; height:1.7em; }
   }
 </style></head>
 <body><div id="app">
   <div id="bar">
-    <div class="grp">
+    <div class="grp transport">
       <button id="play" class="primary">▶ Play</button>
       <button id="stop" title="Stop">⏹</button>
       <button id="prev" title="Previous ayah">⏮</button>
       <button id="next" title="Next ayah">⏭</button>
+      <button id="gear" aria-expanded="false" aria-controls="opts" title="Repeat, pause, speed and memorize settings">⚙</button>
     </div>
-    <div class="grp"><label>From</label><select id="from"></select><label>to</label><select id="to"></select></div>
+    <div id="opts">
+    <div class="grp wide"><label>From</label><select id="from"></select><label>to</label><select id="to"></select></div>
     <div class="grp"><label>Repeat ayah</label>
       <select id="vrep"><option>1</option><option>2</option><option selected>3</option><option>5</option>
         <option>7</option><option>10</option><option>20</option><option value="inf">∞</option></select></div>
@@ -112,15 +135,16 @@ TEMPLATE = r"""<!DOCTYPE html>
     <div class="grp"><label>Speed</label>
       <select id="speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option>
         <option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div>
-    <div class="grp"><label>Memorize</label>
+    <div class="grp wide"><label>Memorize</label>
       <select id="mode"><option value="full">Show all words</option><option value="first">First word only</option>
         <option value="half">Hide 2nd half</option><option value="alt">Hide every other word</option>
         <option value="all">Hide all words</option></select>
       <button id="reveal" title="Reveal or re-hide all hidden words">Reveal all</button></div>
-    <div class="grp">
+    <div class="grp wide">
       <button id="smaller" title="Smaller Arabic">A−</button><button id="bigger" title="Larger Arabic">A+</button>
       <label><input type="checkbox" id="trtoggle" checked> Translation</label>
       <label><input type="checkbox" id="bismtoggle" checked> Bismillah audio</label>
+    </div>
     </div>
     <div id="status">Tap an ayah number (or its translation) to play from there. Hidden words: tap to reveal.</div>
   </div>
@@ -171,12 +195,18 @@ function markRange() {
   ayahEls.forEach((e, k) => e.classList.toggle("inrange", k >= a && k <= b && !(a === 0 && b === items.length - 1)));
   trEls.forEach((e, k) => e.classList.toggle("inrange", k >= a && k <= b && !(a === 0 && b === items.length - 1)));
 }
+// Scrolls only the pane; scrollIntoView would also drag the whole Streamlit page around.
+function scrollPane(pane, e) {
+  const p = pane.getBoundingClientRect(), r = e.getBoundingClientRect();
+  const lead = Math.max(12, (p.height - r.height) / 2);
+  pane.scrollTo({ top: pane.scrollTop + r.top - p.top - lead, behavior: "smooth" });
+}
 function highlight(i) {
   ayahEls.forEach((e) => e.classList.remove("cur")); trEls.forEach((e) => e.classList.remove("cur"));
   if (i < 0) return;
   ayahEls[i].classList.add("cur"); trEls[i].classList.add("cur");
-  ayahEls[i].scrollIntoView({ block: "center", behavior: "smooth" });
-  if (!$("main").classList.contains("notr")) trEls[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+  scrollPane(ar, ayahEls[i]);
+  if (!$("main").classList.contains("notr")) scrollPane(tr, trEls[i]);
 }
 function status(msg) { $("status").innerHTML = msg; }
 function describe() {
@@ -235,10 +265,11 @@ audio.addEventListener("ended", () => {
 audio.addEventListener("error", () => {
   if (!audio.src) return;
   status("⚠️ Audio unavailable for this ayah — skipping.");
-  S.timer = setTimeout(() => { if (S.inBism) { S.inBism = false; S.bismDone = true; playCurrent(); } else { S.vRep = 99; afterAyah(); } }, 1200);
+  S.timer = setTimeout(() => { if (S.inBism) { S.inBism = false; S.bismDone = true; playCurrent(); } else { S.vRep = Infinity; afterAyah(); } }, 1200);
 });
 
 $("play").onclick = () => {
+  $("opts").classList.remove("open"); $("gear").setAttribute("aria-expanded", "false");  // phones only
   if (S.playing) { clearTimeout(S.timer); audio.pause(); S.playing = false; setPlayBtn(); status("Paused."); return; }
   if (S.i >= 0 && audio.src && !audio.ended && audio.currentTime > 0) {
     audio.play(); S.playing = true; setPlayBtn(); describe(); return;
@@ -281,9 +312,19 @@ $("reveal").onclick = () => {
   document.querySelectorAll(".w.h").forEach((w) => { w.classList.remove("h"); w.classList.add("rv"); });
   S.revealed = true; $("reveal").textContent = "Hide again";
 };
-let fs = 32;
+const phone = matchMedia("(max-width: 640px)").matches;
+let fs = phone ? 27 : 32;
 $("bigger").onclick = () => { fs = Math.min(60, fs + 4); document.documentElement.style.setProperty("--fs", fs + "px"); };
 $("smaller").onclick = () => { fs = Math.max(18, fs - 4); document.documentElement.style.setProperty("--fs", fs + "px"); };
-$("trtoggle").onchange = () => $("main").classList.toggle("notr", !$("trtoggle").checked);
+const syncTr = () => $("main").classList.toggle("notr", !$("trtoggle").checked);
+$("trtoggle").onchange = syncTr;
+$("gear").onclick = () => $("gear").setAttribute("aria-expanded", $("opts").classList.toggle("open"));
+if (phone) {
+  $("trtoggle").checked = false; syncTr();  // small screen: Arabic only until asked for
+  status("Tap an ayah number to play from there. ⚙ has repeat, pause, memorize and translation.");
+  // Fit the player to the phone's screen instead of the fixed desktop height.
+  try { const f = window.frameElement, h = window.parent.innerHeight;
+        if (f && h) f.style.height = Math.max(420, Math.min(720, h - 90)) + "px"; } catch (e) {}
+}
 </script></body></html>
 """
