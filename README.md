@@ -1,5 +1,7 @@
 # 📖 AI Quran Study Assistant
 
+**Try it:** <https://mkinteh2012-glitch.github.io/quran-study-assistant/> (the first visit takes up to a minute to load)
+
 A Quran learning and memorization assistant built with **Python + Streamlit**.
 It works fully offline on a bundled dataset (Arabic Uthmani text + Sahih International English
 translation, 114 surahs / 6,236 ayahs) and stores your progress in **SQLite** locally or
