@@ -45,8 +45,8 @@ restarts. To keep progress across restarts:
 Free GitHub accounts can only use Pages from a **public** repository.
 
 1. **Settings → General → Danger Zone → Change visibility → Public** (skip with GitHub Pro).
-2. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. **Actions → Deploy to GitHub Pages → Run workflow** (later pushes deploy on their own).
+2. **Settings → Pages → Build and deployment → Source:** either **Deploy from a branch**
+   (`main`, `/ (root)`) or **GitHub Actions**. Both serve the app, and every push updates it.
 
 The workflow skips itself while the repository is private; with GitHub Pro, remove the `if:` line
 in `.github/workflows/pages.yml`. See the README for how this version stores progress.

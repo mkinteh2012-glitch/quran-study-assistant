@@ -1,7 +1,12 @@
-"""Build the static GitHub Pages version of the app into site/.
+"""Build the static GitHub Pages version of the app.
 
 GitHub Pages can't run Python, so stlite (Streamlit on WebAssembly) runs this same code
 inside the visitor's browser. Progress is stored in that browser (IndexedDB), per device.
+
+index.html and 404.html are written to the repo root and committed, so Pages works with either
+source setting: "Deploy from a branch" serves the repo itself (.nojekyll stops GitHub from
+rendering the README instead), and "GitHub Actions" deploys the site/ folder built here.
+Re-run this and commit after adding, renaming or removing a file in app/ or pages/.
 
 Usage:
     python scripts/build_pages.py
@@ -51,7 +56,7 @@ PAGE = """<!DOCTYPE html>
     document.getElementById("msg").textContent = "The app couldn't start. Check your connection and reload the page."; };
   try {
     const { mount } = await import("__STLITE__/stlite.js");
-    const url = (p) => ({ url: new URL("src/" + p, document.baseURI).href });
+    const url = (p) => ({ url: new URL(p, document.baseURI).href });
     const files = Object.fromEntries(__FILES__.map((p) => [p, url(p)]));
     mount({ entrypoint: "__ENTRY__", files, requirements: __REQS__, streamlitConfig: __CONFIG__,
             idbfsMountpoints: ["/progress"], disableProgressToasts: true, disableModuleAutoLoadToasts: true }, document.getElementById("root"));
@@ -76,23 +81,30 @@ NOT_FOUND = """<!DOCTYPE html><meta charset="utf-8"><title>Quran Study Assistant
 """
 
 
-def main() -> None:
+def app_files() -> list[str]:
     files = [ENTRY, "data/quran.json"]
-    files += [p.relative_to(ROOT).as_posix() for d in ("app", "pages") for p in sorted((ROOT / d).glob("*.py"))]
+    return files + [p.relative_to(ROOT).as_posix() for d in ("app", "pages") for p in sorted((ROOT / d).glob("*.py"))]
 
-    shutil.rmtree(SITE, ignore_errors=True)
-    for f in files:
-        dest = SITE / "src" / f
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / f, dest)
 
+def render() -> dict[str, str]:
+    """The generated pages, by file name."""
     page = PAGE
-    for key, value in {"__STLITE__": STLITE, "__ENTRY__": ENTRY, "__FILES__": json.dumps(files),
+    for key, value in {"__STLITE__": STLITE, "__ENTRY__": ENTRY, "__FILES__": json.dumps(app_files()),
                        "__REQS__": json.dumps(REQUIREMENTS), "__CONFIG__": json.dumps(CONFIG)}.items():
         page = page.replace(key, value)
-    (SITE / "index.html").write_text(page, encoding="utf-8")
-    (SITE / "404.html").write_text(NOT_FOUND, encoding="utf-8")
-    print(f"Built {SITE} ({len(files)} app files)")
+    return {"index.html": page, "404.html": NOT_FOUND}
+
+
+def main() -> None:
+    shutil.rmtree(SITE, ignore_errors=True)
+    for f in app_files():
+        dest = SITE / f
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / f, dest)
+    for name, text in render().items():
+        for folder in (ROOT, SITE):
+            (folder / name).write_text(text, encoding="utf-8", newline="\n")
+    print(f"Built {SITE} ({len(app_files())} app files)")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a5a">
+<meta name="description" content="Read, listen to and memorize the Quran: daily ayah, tracker, quizzes and search.">
+<title>Quran Study Assistant</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.css">
+<style>
+  body { margin: 0; }
+  #loading { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-content: center; text-align: center; gap: .5rem;
+             padding: 1.5rem; font-family: system-ui, sans-serif; color: #1f7a5a; background: #fffdf6; }
+  #loading p { margin: 0; color: #555; max-width: 22rem; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="loading"><h1>📖 Quran Study Assistant</h1>
+  <p id="msg">Starting up. The first visit downloads the app and can take up to a minute.</p></div>
+<script type="module">
+  const fail = (e) => { console.error(e);
+    document.getElementById("msg").textContent = "The app couldn't start. Check your connection and reload the page."; };
+  try {
+    const { mount } = await import("https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.js");
+    const url = (p) => ({ url: new URL(p, document.baseURI).href });
+    const files = Object.fromEntries(["Dashboard.py", "data/quran.json", "app/__init__.py", "app/charts.py", "app/quiz.py", "app/quran_data.py", "app/reader.py", "app/recitation.py", "app/storage.py", "app/ui.py", "pages/1_Read_and_Listen.py", "pages/2_Daily_Ayah.py", "pages/3_Memorization.py", "pages/4_Quiz.py", "pages/5_Search.py", "pages/6_Bookmarks.py"].map((p) => [p, url(p)]));
+    mount({ entrypoint: "Dashboard.py", files, requirements: ["pandas", "plotly", "requests"], streamlitConfig: {"client.toolbarMode": "viewer", "theme.base": "light", "theme.primaryColor": "#1f7a5a"},
+            idbfsMountpoints: ["/progress"], disableProgressToasts: true, disableModuleAutoLoadToasts: true }, document.getElementById("root"));
+    // Keep the loading screen until a page has drawn (or shown an error). After two minutes
+    // step aside anyway, so any stlite error message becomes visible.
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (document.querySelector('[data-testid="stHeading"], [data-testid="stException"]') || Date.now() - started > 120000) {
+        clearInterval(timer); document.getElementById("loading").remove();
+      }
+    }, 200);
+  } catch (e) { fail(e); }
+</script>
+</body>
+</html>

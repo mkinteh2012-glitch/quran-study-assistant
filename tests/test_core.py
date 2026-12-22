@@ -132,12 +132,14 @@ def test_reader_html_contains_all_ayahs(q):
     assert "__DATA__" not in html and "fb7.mp3" in html
 
 
-def test_pages_build_ships_every_module(tmp_path, monkeypatch):
+def test_pages_start_page_is_current():
     from scripts import build_pages
-    monkeypatch.setattr(build_pages, "SITE", tmp_path / "site")
-    build_pages.main()
-    page = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    root = build_pages.ROOT
+    for name, text in build_pages.render().items():
+        assert (root / name).read_text(encoding="utf-8") == text, "run: python scripts/build_pages.py"
+    page = build_pages.render()["index.html"]
     for f in ["Dashboard.py", "data/quran.json", "app/reader.py", "pages/1_Read_and_Listen.py"]:
-        assert f'"{f}"' in page and (tmp_path / "site" / "src" / f).exists()
+        assert f'"{f}"' in page and (root / f).exists()
     assert "__" not in page.replace("app/__init__.py", ""), "unfilled placeholder"
     assert "user_data.db" not in page and "secrets" not in page
+    assert (root / ".nojekyll").exists()

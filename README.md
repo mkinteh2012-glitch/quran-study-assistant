@@ -101,7 +101,8 @@ repeat, pause, memorize and translation settings sit behind the ⚙ button.
 
 GitHub Pages can't run Python, so `scripts/build_pages.py` packages this same code with
 [stlite](https://github.com/whitphx/stlite) to run inside the visitor's browser.
-`.github/workflows/pages.yml` builds and deploys it on every push to `main`.
+It updates on every push to `main`. After adding or renaming a file in `app/` or `pages/`, run the
+script again and commit the updated `index.html`.
 
 * Progress is saved in that browser on that device. It doesn't sync, and clearing site data erases it.
 * The first visit downloads Python and the packages, so it is slow to start.
