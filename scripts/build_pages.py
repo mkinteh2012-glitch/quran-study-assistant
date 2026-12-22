@@ -54,9 +54,9 @@ PAGE = """<!DOCTYPE html>
     const url = (p) => ({ url: new URL("src/" + p, document.baseURI).href });
     const files = Object.fromEntries(__FILES__.map((p) => [p, url(p)]));
     mount({ entrypoint: "__ENTRY__", files, requirements: __REQS__, streamlitConfig: __CONFIG__,
-            idbfsMountpoints: ["/progress"] }, document.getElementById("root"));
+            idbfsMountpoints: ["/progress"], disableProgressToasts: true, disableModuleAutoLoadToasts: true }, document.getElementById("root"));
     // Keep the loading screen until a page has drawn (or shown an error). After two minutes
-    // step aside anyway, so stlite's own status messages become visible.
+    // step aside anyway, so any stlite error message becomes visible.
     const started = Date.now();
     const timer = setInterval(() => {
       if (document.querySelector('[data-testid="stHeading"], [data-testid="stException"]') || Date.now() - started > 120000) {
